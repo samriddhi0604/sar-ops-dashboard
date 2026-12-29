@@ -8,8 +8,10 @@ export function filterJobs(jobs, f, ignore = []) {
       .every((k) => ignore.includes(k) || !f[k] || j[k] === f[k]));
 }
 
+// Both look at things as they stood on the "as of" date: a later payment has not happened yet.
+export const isPaid = (j, asOf) => Boolean(j.paymentDate) && j.paymentDate <= asOf;
 export const isOverdue = (j, asOf) =>
-  Boolean(j.invoiceDate) && !j.paymentDate && daysBetween(j.invoiceDate, asOf) > OVERDUE_DAYS;
+  Boolean(j.invoiceDate) && !isPaid(j, asOf) && daysBetween(j.invoiceDate, asOf) > OVERDUE_DAYS;
 
 export function summarise(jobs, asOf) {
   // Revenue and GP are billed figures: only jobs with an invoice date count.
@@ -18,7 +20,7 @@ export function summarise(jobs, asOf) {
   for (const j of jobs) {
     if (j.invoiceDate) { revenue += j.revenue; gp += j.gp; }
     else { unbilledJobs++; unbilledRevenue += j.revenue; unbilledGp += j.gp; }
-    if (j.invoiceDate && j.paymentDate) { payDays += daysBetween(j.invoiceDate, j.paymentDate); paid++; }
+    if (j.invoiceDate && isPaid(j, asOf)) { payDays += daysBetween(j.invoiceDate, j.paymentDate); paid++; }
     if (isOverdue(j, asOf)) { overdue++; overdueValue += j.revenue; }
   }
   return {

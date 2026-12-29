@@ -1,5 +1,5 @@
 import { parseCSV, cleanShipments, bridge, daysBetween } from './clean.js';
-import { filterJobs, summarise, groupBy, exceptions, OVERDUE_DAYS } from './metrics.js';
+import { filterJobs, summarise, groupBy, exceptions, isPaid, OVERDUE_DAYS } from './metrics.js';
 import { h, table, inr, pct } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,7 +54,7 @@ function renderKpis(selected) {
     card('GP %', pct(s.gpPct), s.gpPct !== null && p?.gpPct != null ? `${(s.gpPct - p.gpPct >= 0 ? '+' : '')}${(s.gpPct - p.gpPct).toFixed(1)} pts vs ${monthName(before)}` : 'billed GP ÷ billed revenue'),
     card('Jobs', s.jobs.toLocaleString('en-IN'), change(s.jobs, p?.jobs) || 'billed and unbilled; cancelled excluded'),
     card('Unbilled job value', inr(s.unbilledRevenue), `${s.unbilledJobs} jobs, GP ${inr(s.unbilledGp)}. Not in revenue above`),
-    card('Avg days invoice → payment', s.avgPayDays === null ? '–' : s.avgPayDays.toFixed(0), `${s.paid} paid jobs only; unpaid ones are not in this average`),
+    card('Avg days invoice → payment', s.avgPayDays === null ? '–' : s.avgPayDays.toFixed(0), `${s.paid} paid jobs only; payments after the as-of date are left out`),
   );
 }
 
@@ -112,7 +112,7 @@ function renderExceptions(ex) {
     cells: [j.jobNo, j.customer, j.branch, j.salesperson, j.status, inr(j.revenue),
       h('span', { class: j.gp < 0 ? 'bad' : '' }, inr(j.gp)),
       j.invoiceDate ?? '–',
-      j.invoiceDate && !j.paymentDate ? daysBetween(j.invoiceDate, state.asOf) : '–'],
+      j.invoiceDate && j.invoiceDate <= state.asOf && !isPaid(j, state.asOf) ? daysBetween(j.invoiceDate, state.asOf) : '–'],
   }));
   $('exceptions').replaceChildren(rows.length
     ? table(['Job', 'Customer', 'Branch', 'Salesperson', 'Status', 'Job value', 'GP', 'Invoiced', 'Days unpaid'], rows, { textCols: [0, 1, 2, 3, 4] })

@@ -57,3 +57,9 @@ test('revenue and GP are billed only; unbilled value is separate', () => {
   assert.deepEqual([s.unbilledJobs, s.unbilledRevenue, s.unbilledGp], [136, 32624060, 4687120]);
   assert.equal(s.jobs, 1385);
 });
+
+test('ageing ignores payments made after the as-of date', () => {
+  const s = summarise(filterJobs(jobs, {}), '2026-11-30');
+  assert.equal(s.overdue, 114);
+  assert.equal(s.avgPayDays.toFixed(1), '38.6');
+});
