@@ -60,11 +60,12 @@ function renderKpis(selected) {
 
 function renderAttention(ex) {
   const total = (list, key) => list.reduce((t, j) => t + j[key], 0);
+  const predating = ex.overdue.filter((j) => j.flags.includes('invoiceBeforeBooking')).length;
   const go = (tab) => () => { state.tab = tab; render(); $('exceptions-title').scrollIntoView({ behavior: 'smooth' }); };
   const item = (tab, label, value, note, cls) =>
     h('button', { class: `card ${cls}`, onclick: go(tab) }, h('span', {}, label), h('b', {}, value), h('span', {}, note));
   $('attention').replaceChildren(
-    item('overdue', `⚠ Unpaid over ${OVERDUE_DAYS} days`, inr(total(ex.overdue, 'revenue')), `${ex.overdue.length} jobs`, 'alert'),
+    item('overdue', `⚠ Unpaid over ${OVERDUE_DAYS} days`, inr(total(ex.overdue, 'revenue')), `${ex.overdue.length} jobs${predating ? `; ${predating} have an invoice date before booking` : ''}`, 'alert'),
     item('uninvoiced', '⚠ Delivered, not invoiced', inr(total(ex.uninvoiced, 'revenue')), `${ex.uninvoiced.length} jobs`, 'watch'),
     item('negative', '⚠ Negative margin', inr(total(ex.negative, 'gp')), `${ex.negative.length} jobs`, 'watch'),
   );
@@ -111,7 +112,7 @@ function renderExceptions(ex) {
   const rows = ex[state.tab].map((j) => ({
     cells: [j.jobNo, j.customer, j.branch, j.salesperson, j.status, inr(j.revenue),
       h('span', { class: j.gp < 0 ? 'bad' : '' }, inr(j.gp)),
-      j.invoiceDate ?? '–',
+      j.flags.includes('invoiceBeforeBooking') ? `${j.invoiceDate} (before booking)` : j.invoiceDate ?? '–',
       j.invoiceDate && j.invoiceDate <= state.asOf && !isPaid(j, state.asOf) ? daysBetween(j.invoiceDate, state.asOf) : '–'],
   }));
   $('exceptions').replaceChildren(rows.length
