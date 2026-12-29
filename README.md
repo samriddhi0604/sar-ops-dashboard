@@ -102,7 +102,7 @@ Before and after are both in INR at the same rates.
 | Correct 10x revenue (estimate) | ₹32.07 Cr | ₹3.86 Cr | ₹35.33 Cr | ₹4.33 Cr |
 | Correct 10x cost (estimate), **clean** | **₹32.07 Cr** | **₹4.93 Cr** | ₹35.33 Cr | ₹5.40 Cr |
 
-Billed revenue falls about 4.6% and billed GP rises about 2.5%.
+Billed revenue falls about 4.5% and billed GP rises about 2.5%.
 
 ### Send back to the branches
 
