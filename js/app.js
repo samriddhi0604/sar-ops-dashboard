@@ -135,13 +135,14 @@ function render() {
 function renderQuality(raw, issues) {
   const steps = bridge(raw, jobs);
   const first = steps[0], last = steps.at(-1);
-  const rows = steps.map((s, i) => ({
-    cells: [s.step, inr(s.revenue), i ? inr(s.revenue - steps[i - 1].revenue) : '–', inr(s.gp), i ? inr(s.gp - steps[i - 1].gp) : '–', s.rows],
+  const rows = steps.map((s) => ({
+    cells: [s.step, inr(s.revenue), inr(s.gp), inr(s.allRevenue), inr(s.allGp), s.rows],
   }));
+  const move = (a, b) => `${inr(a)} → ${inr(b)} (${b >= a ? '+' : '−'}${Math.abs((b / a - 1) * 100).toFixed(1)}%)`;
   $('quality').replaceChildren(
     h('h2', {}, 'Effect on the headline numbers'),
-    h('p', {}, `Revenue: ${inr(first.revenue)} → ${inr(last.revenue)}. Gross profit: ${inr(first.gp)} → ${inr(last.gp)}. The raw figures add rupees, dollars and dirhams together, so they are not a real total.`),
-    h('div', { class: 'scroll' }, table(['Step', 'Revenue', 'Change', 'GP', 'Change', 'Rows'], rows)),
+    h('p', {}, `Billed revenue: ${move(first.revenue, last.revenue)}. Billed GP: ${move(first.gp, last.gp)}. Before and after are both in INR at the same rates. Cancelled jobs have no invoice date, so they only move the all-job columns.`),
+    h('div', { class: 'scroll' }, table(['Step', 'Billed revenue', 'Billed GP', 'All job revenue', 'All job GP', 'Rows'], rows)),
     h('h2', {}, 'Issues found'),
     ...issues.map((i) => h('details', {},
       h('summary', {}, `${i.title} — ${i.rows.length} rows — ${i.action}`),

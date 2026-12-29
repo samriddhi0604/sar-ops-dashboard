@@ -185,27 +185,40 @@ export function cleanShipments(raw) {
   return { jobs, issues };
 }
 
-// Headline totals after each cleaning step, so the effect of every rule is visible.
+// Totals after each cleaning step. Every step is in INR, so steps are comparable
+// (adding rupees, dollars and dirhams as typed would not be a real total).
+// revenue/gp are billed (invoiced) figures; allRevenue/allGp are all job value.
 export function bridge(raw, jobs) {
-  const sum = (rows, rev, cost) => {
-    const revenue = rows.reduce((t, r) => t + rev(r), 0);
-    return { revenue, gp: revenue - rows.reduce((t, r) => t + cost(r), 0), rows: rows.length };
-  };
-  const num = (k) => (r) => Number(r[k]);
-  const inr = (k) => (r) => Math.round(Number(r[k]) * FX_TO_INR[r.currency]);
+  const toINR = (r) => ({
+    revenue: Math.round(Number(r.revenue) * FX_TO_INR[r.currency]),
+    cost: Math.round(Number(r.cost) * FX_TO_INR[r.currency]),
+    billed: Boolean(r.invoice_date),
+  });
   const seen = new Set();
   const unique = raw.filter((r) => {
     const key = Object.keys(r).filter((k) => k !== 'line').map((k) => r[k]).join('|');
     return seen.has(key) ? false : seen.add(key);
   });
   const live = unique.filter((r) => r.status !== 'Cancelled');
+  // live and liveJobs are the same jobs in the same order.
   const liveJobs = jobs.filter((j) => !j.cancelled);
+  const revenueFixed = liveJobs.map((j, i) => ({ ...toINR(live[i]), revenue: j.revenue }));
+  const clean = liveJobs.map((j) => ({ revenue: j.revenue, cost: j.cost, billed: Boolean(j.invoiceDate) }));
+
+  const total = (step, rows) => {
+    const billed = rows.filter((r) => r.billed);
+    const sum = (list, k) => list.reduce((t, r) => t + r[k], 0);
+    return {
+      step, rows: rows.length,
+      revenue: sum(billed, 'revenue'), gp: sum(billed, 'revenue') - sum(billed, 'cost'),
+      allRevenue: sum(rows, 'revenue'), allGp: sum(rows, 'revenue') - sum(rows, 'cost'),
+    };
+  };
   return [
-    { step: 'Raw file, added up as typed', ...sum(raw, num('revenue'), num('cost')) },
-    { step: 'Remove duplicate rows', ...sum(unique, num('revenue'), num('cost')) },
-    { step: 'Exclude cancelled jobs', ...sum(live, num('revenue'), num('cost')) },
-    { step: 'Convert USD and AED to INR', ...sum(live, inr('revenue'), inr('cost')) },
-    { step: 'Correct 10x revenue errors', ...sum(liveJobs.map((j, i) => ({ revenue: j.revenue, cost: inr('cost')(live[i]) })), (j) => j.revenue, (j) => j.cost) },
-    { step: 'Correct 10x cost errors (clean)', ...sum(liveJobs, (j) => j.revenue, (j) => j.cost) },
+    total('Before cleaning (converted to INR)', raw.map(toINR)),
+    total('Remove duplicate rows', unique.map(toINR)),
+    total('Exclude cancelled jobs', live.map(toINR)),
+    total('Correct 10x revenue errors (estimate)', revenueFixed),
+    total('Correct 10x cost errors (estimate): clean', clean),
   ];
 }

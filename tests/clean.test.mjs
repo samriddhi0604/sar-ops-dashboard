@@ -33,8 +33,11 @@ test('cleaned data is consistent', () => {
 test('bridge ends on the same totals as the dashboard', () => {
   const clean = summarise(filterJobs(jobs, {}), '2026-12-15');
   const last = bridge(raw, jobs).at(-1);
-  assert.equal(last.revenue, clean.revenue + clean.unbilledRevenue);
-  assert.equal(last.gp, clean.gp + clean.unbilledGp);
+  assert.equal(last.revenue, clean.revenue);
+  assert.equal(last.gp, clean.gp);
+  assert.equal(last.allRevenue, clean.revenue + clean.unbilledRevenue);
+  const first = bridge(raw, jobs)[0];
+  assert.deepEqual([first.allRevenue, first.allGp], [371488560, 53121330]);
   assert.equal(last.rows, clean.jobs);
 });
 
