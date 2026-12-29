@@ -33,8 +33,8 @@ test('cleaned data is consistent', () => {
 test('bridge ends on the same totals as the dashboard', () => {
   const clean = summarise(filterJobs(jobs, {}), '2026-12-15');
   const last = bridge(raw, jobs).at(-1);
-  assert.equal(last.revenue, clean.revenue);
-  assert.equal(last.gp, clean.gp);
+  assert.equal(last.revenue, clean.revenue + clean.unbilledRevenue);
+  assert.equal(last.gp, clean.gp + clean.unbilledGp);
   assert.equal(last.rows, clean.jobs);
 });
 
@@ -49,4 +49,11 @@ test('every bridge step has finite totals', () => {
   for (const step of bridge(raw, jobs)) {
     assert.ok(Number.isFinite(step.revenue) && Number.isFinite(step.gp), step.step);
   }
+});
+
+test('revenue and GP are billed only; unbilled value is separate', () => {
+  const s = summarise(filterJobs(jobs, {}), '2026-12-15');
+  assert.deepEqual([s.revenue, s.gp], [320723790, 49264900]);
+  assert.deepEqual([s.unbilledJobs, s.unbilledRevenue, s.unbilledGp], [136, 32624060, 4687120]);
+  assert.equal(s.jobs, 1385);
 });

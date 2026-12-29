@@ -12,16 +12,17 @@ export const isOverdue = (j, asOf) =>
   Boolean(j.invoiceDate) && !j.paymentDate && daysBetween(j.invoiceDate, asOf) > OVERDUE_DAYS;
 
 export function summarise(jobs, asOf) {
-  let revenue = 0, gp = 0, invoiced = 0, payDays = 0, paid = 0, overdue = 0, overdueValue = 0;
+  // Revenue and GP are billed figures: only jobs with an invoice date count.
+  let revenue = 0, gp = 0, unbilledJobs = 0, unbilledRevenue = 0, unbilledGp = 0;
+  let payDays = 0, paid = 0, overdue = 0, overdueValue = 0;
   for (const j of jobs) {
-    revenue += j.revenue;
-    gp += j.gp;
-    if (j.invoiceDate) invoiced += j.revenue;
+    if (j.invoiceDate) { revenue += j.revenue; gp += j.gp; }
+    else { unbilledJobs++; unbilledRevenue += j.revenue; unbilledGp += j.gp; }
     if (j.invoiceDate && j.paymentDate) { payDays += daysBetween(j.invoiceDate, j.paymentDate); paid++; }
     if (isOverdue(j, asOf)) { overdue++; overdueValue += j.revenue; }
   }
   return {
-    jobs: jobs.length, revenue, gp, invoiced, paid, overdue, overdueValue,
+    jobs: jobs.length, revenue, gp, unbilledJobs, unbilledRevenue, unbilledGp, paid, overdue, overdueValue,
     gpPct: revenue ? (gp / revenue) * 100 : null,
     avgPayDays: paid ? payDays / paid : null,
   };

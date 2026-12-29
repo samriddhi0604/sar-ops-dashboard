@@ -49,10 +49,11 @@ function renderKpis(selected) {
   const change = (now, was) => (p && was ? `${now >= was ? '▲' : '▼'} ${Math.abs((now / was - 1) * 100).toFixed(1)}% vs ${monthName(before)}. ` : '');
 
   $('kpis').replaceChildren(
-    card('Revenue', inr(s.revenue), `${change(s.revenue, p?.revenue)}${inr(s.revenue - s.invoiced)} not yet invoiced`),
-    card('Gross profit', inr(s.gp), change(s.gp, p?.gp) || 'revenue minus cost'),
-    card('GP %', pct(s.gpPct), p?.gpPct ? `${(s.gpPct - p.gpPct >= 0 ? '+' : '')}${(s.gpPct - p.gpPct).toFixed(1)} pts vs ${monthName(before)}` : 'GP ÷ revenue'),
-    card('Jobs', s.jobs.toLocaleString('en-IN'), change(s.jobs, p?.jobs) || 'cancelled excluded'),
+    card('Billed revenue', inr(s.revenue), change(s.revenue, p?.revenue) || 'invoiced jobs only'),
+    card('Billed gross profit', inr(s.gp), change(s.gp, p?.gp) || 'billed revenue minus cost'),
+    card('GP %', pct(s.gpPct), s.gpPct !== null && p?.gpPct != null ? `${(s.gpPct - p.gpPct >= 0 ? '+' : '')}${(s.gpPct - p.gpPct).toFixed(1)} pts vs ${monthName(before)}` : 'billed GP ÷ billed revenue'),
+    card('Jobs', s.jobs.toLocaleString('en-IN'), change(s.jobs, p?.jobs) || 'billed and unbilled; cancelled excluded'),
+    card('Unbilled job value', inr(s.unbilledRevenue), `${s.unbilledJobs} jobs, GP ${inr(s.unbilledGp)}. Not in revenue above`),
     card('Avg days invoice → payment', s.avgPayDays === null ? '–' : s.avgPayDays.toFixed(0), `${s.paid} paid jobs only; unpaid ones are not in this average`),
   );
 }
@@ -73,6 +74,7 @@ function renderGroups(id, key) {
   const pool = filterJobs(jobs, state.filters, ['zone', 'branch', 'salesperson']);
   const all = summarise(pool, state.asOf);
   const groups = groupBy(pool, key, state.asOf).sort((a, b) => b.revenue - a.revenue);
+  const diff = (g) => (g.gpPct === null || all.gpPct === null ? null : g.gpPct - all.gpPct);
   const max = Math.max(...groups.map((g) => g.revenue), 1);
   const rows = groups.map((g) => ({
     class: `click ${state.filters[key] === g.name ? 'selected' : ''}`,
@@ -82,12 +84,12 @@ function renderGroups(id, key) {
       [h('span', { class: 'bar', style: `width:${(g.revenue / max) * 140}px`, title: `${g.name}: ${inr(g.revenue)}` }), inr(g.revenue)],
       inr(g.gp),
       pct(g.gpPct),
-      h('span', { class: g.gpPct < all.gpPct ? 'bad' : '' }, `${g.gpPct >= all.gpPct ? '▲ +' : '▼ '}${(g.gpPct - all.gpPct).toFixed(1)}`),
+      diff(g) === null ? '–' : h('span', { class: diff(g) < 0 ? 'bad' : '' }, `${diff(g) >= 0 ? '▲ +' : '▼ '}${diff(g).toFixed(1)}`),
       g.jobs,
       inr(g.overdueValue),
     ],
   }));
-  $(id).replaceChildren(table([key === 'zone' ? 'Zone' : 'Branch', 'Revenue', 'GP', 'GP %', 'GP % vs avg (pts)', 'Jobs', `Unpaid >${OVERDUE_DAYS}d`], rows, { textCols: [0, 1] }));
+  $(id).replaceChildren(table([key === 'zone' ? 'Zone' : 'Branch', 'Billed revenue', 'Billed GP', 'GP %', 'GP % vs avg (pts)', 'Jobs', `Unpaid >${OVERDUE_DAYS}d`], rows, { textCols: [0, 1] }));
 }
 
 function renderPeople() {
@@ -99,7 +101,7 @@ function renderPeople() {
     onclick: () => setFilter('salesperson', state.filters.salesperson === g.name ? '' : g.name),
     cells: [i + 1, g.name, g.list[0].branch, inr(g.revenue), inr(g.gp), pct(g.gpPct), g.jobs, inr(g.overdueValue)],
   }));
-  $('people').replaceChildren(table(['#', 'Salesperson', 'Branch', sorter('revenue', 'Revenue'), sorter('gp', 'GP'), 'GP %', 'Jobs', `Unpaid >${OVERDUE_DAYS}d`], rows, { textCols: [0, 1, 2] }));
+  $('people').replaceChildren(table(['#', 'Salesperson', 'Branch', sorter('revenue', 'Billed revenue'), sorter('gp', 'Billed GP'), 'GP %', 'Jobs', `Unpaid >${OVERDUE_DAYS}d`], rows, { textCols: [0, 1, 2] }));
 }
 
 function renderExceptions(ex) {
@@ -113,7 +115,7 @@ function renderExceptions(ex) {
       j.invoiceDate && !j.paymentDate ? daysBetween(j.invoiceDate, state.asOf) : '–'],
   }));
   $('exceptions').replaceChildren(rows.length
-    ? table(['Job', 'Customer', 'Branch', 'Salesperson', 'Status', 'Revenue', 'GP', 'Invoiced', 'Days unpaid'], rows, { textCols: [0, 1, 2, 3, 4] })
+    ? table(['Job', 'Customer', 'Branch', 'Salesperson', 'Status', 'Job value', 'GP', 'Invoiced', 'Days unpaid'], rows, { textCols: [0, 1, 2, 3, 4] })
     : h('p', { class: 'muted' }, 'Nothing here for this selection.'));
 }
 
@@ -121,7 +123,7 @@ function render() {
   renderFilters();
   const selected = filterJobs(jobs, state.filters);
   const ex = exceptions(selected, state.asOf);
-  $('scope').textContent = `${selected.length} jobs, booked 1 Sep – 30 Nov 2026. Month means booking month. Totals include booked jobs that are not yet invoiced.`;
+  $('scope').textContent = `${selected.length} jobs, booked 1 Sep – 30 Nov 2026. Month means booking month. Revenue and GP count invoiced jobs only.`;
   renderKpis(selected);
   renderAttention(ex);
   renderGroups('zones', 'zone');
