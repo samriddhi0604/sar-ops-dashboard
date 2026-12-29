@@ -35,27 +35,31 @@ build command empty.
 | `js/app.js` | Dashboard and data quality pages |
 | `js/enquiries.js`, `js/followups.js` | Enquiry tracker |
 | `data/shipments.csv` | The file as received, unedited |
-| `data/shipments_cleaned.csv` | Snapshot for cross-checking: every row with original and cleaned values. The app does not read it |
+| `data/shipments_cleaned.csv` | Snapshot for cross-checking: every row with original and cleaned values. Regenerate with `npm run export`. The app does not read it |
 
 The browser reads the raw CSV and cleans it on load, so the report and the
 dashboard come from the same code and cannot drift apart.
 
 ## Definitions and decisions
 
-- **Revenue, GP, jobs:** all jobs that are not cancelled. This includes booked jobs
-  with no invoice yet (₹3.26 Cr not yet invoiced), shown under the revenue card.
-  If leadership counts only billed revenue, this is the first thing to change.
+- **Revenue and GP:** billed only, meaning jobs with an invoice date, as the brief
+  defines revenue. ₹32.07 Cr revenue and ₹4.93 Cr GP on 1,249 jobs.
+- **Unbilled job value:** shown on its own card (136 jobs, ₹3.26 Cr, GP ₹46.87 L).
+  It includes the 18 delivered jobs with no invoice, which are also in Exceptions.
+- **Jobs:** all 1,385 jobs that are not cancelled, billed or not.
 - **Month:** booking month.
-- **Unpaid over 60 days:** invoiced, no payment date, more than 60 days from
-  invoice date to the "as of" date. That date defaults to 15 Dec 2026, the latest
-  date in the file, and can be changed on screen.
-- **Average days to payment:** paid jobs only. It looks better than reality while
-  many invoices are still open, so read it with the unpaid figure. It also falls
-  for recent months, because slow payers have not paid yet.
+- **Unpaid over 60 days:** invoiced more than 60 days before the "as of" date and
+  not paid by that date. The date defaults to 15 Dec 2026, the latest date in the
+  file. 175 jobs by default; **2 of them have invoice dates before booking**, so
+  confirm those dates before chasing them.
+- **Average days to payment:** payments made by the "as of" date only. It looks
+  better than reality while many invoices are open, so read it with the unpaid figure.
+- The "as of" date changes ageing and payment days, not revenue or which jobs are listed.
 - **Exchange rates:** USD 83.0, AED 22.6. **Inferred from the data** (every
   converted value lands on a round ₹10), not market rates. Finance should confirm.
 - **10x errors:** corrected rather than dropped, because dropping removes a real
-  job. The corrected value is an estimate until a branch checks the invoice.
+  job. These and the month-first booking dates are estimates, not confirmed
+  corrections, until a branch checks the source.
 - **No chart library:** the questions are comparisons, so sorted tables with a few
   bars answer them and are quick to change.
 
@@ -73,30 +77,32 @@ branches affected. Summary:
 | Cancelled jobs still carrying value | 10 | Excluded | SAR26655, SAR26178, SAR27256 |
 | Salesperson names typed several ways | 34 | Fixed | SAR27221 ("priya nair"), SAR26511 ("rahul sharma") |
 | Pune filed under North | 6 | Fixed | SAR26851, SAR26002, SAR26989 |
-| Booking date typed month-first | 57 | Fixed | SAR27200, SAR26099, SAR27352 |
+| Booking date typed month-first | 57 | Estimated | SAR27200, SAR26099, SAR27352 |
 | Booking date readable either way | 14 | Flagged | SAR27285, SAR26698, SAR27084 |
 | Invoice dated before booking | 8 | Flagged | SAR26205, SAR27164, SAR27450 |
 | USD or AED amounts | 120 | Fixed | SAR27127, SAR27341, SAR26690 |
-| Revenue about 10x too high | 4 | Fixed | SAR26703, SAR27487, SAR26726 |
-| Cost about 10x too high | 5 | Fixed | SAR26691, SAR27266, SAR26802 |
+| Revenue about 10x too high | 4 | Estimated | SAR26703, SAR27487, SAR26726 |
+| Cost about 10x too high | 5 | Estimated | SAR26691, SAR27266, SAR26802 |
 | Delivered, not invoiced | 18 | Flagged | SAR26291, SAR27046, SAR27056 |
 
 Also checked, with no problem found: sea/air against port code type, import/export
 against origin, payment before invoice, payment without invoice.
 
+The 14 ambiguous booking dates are kept as DD/MM and stay flagged.
+
 ### Effect on headline numbers
 
-| Step | Revenue | GP |
-|---|---|---|
-| Raw file, added up as typed | ₹34.30 Cr | ₹4.86 Cr |
-| Remove duplicates | ₹33.53 Cr | ₹4.70 Cr |
-| Exclude cancelled | ₹33.29 Cr | ₹4.68 Cr |
-| Convert currencies | ₹36.14 Cr | ₹5.13 Cr |
-| Correct 10x revenue | ₹35.33 Cr | ₹4.33 Cr |
-| Correct 10x cost (**clean**) | **₹35.33 Cr** | **₹5.40 Cr** |
+Before and after are both in INR at the same rates.
 
-The raw line adds rupees, dollars and dirhams together. The net change looks small
-(revenue +3%, GP +11%) because large errors in opposite directions partly cancel.
+| Step | Billed revenue | Billed GP | All job revenue | All job GP |
+|---|---|---|---|---|
+| Before cleaning (converted) | ₹33.60 Cr | ₹4.81 Cr | ₹37.15 Cr | ₹5.31 Cr |
+| Remove duplicates | ₹32.87 Cr | ₹4.66 Cr | ₹36.37 Cr | ₹5.16 Cr |
+| Exclude cancelled | ₹32.87 Cr | ₹4.66 Cr | ₹36.14 Cr | ₹5.13 Cr |
+| Correct 10x revenue (estimate) | ₹32.07 Cr | ₹3.86 Cr | ₹35.33 Cr | ₹4.33 Cr |
+| Correct 10x cost (estimate), **clean** | **₹32.07 Cr** | **₹4.93 Cr** | ₹35.33 Cr | ₹5.40 Cr |
+
+Billed revenue falls about 4.6% and billed GP rises about 2.5%.
 
 ### Send back to the branches
 
