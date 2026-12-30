@@ -7,7 +7,7 @@ About the history: this was first built in a folder of another repository and th
 moved here. The commits replay the original build order, followed by the review
 fixes, so their timestamps are later than the original work.
 
-**Live URL:** _add after deploying_
+**Live URL:** https://samriddhi0604.github.io/sar-ops-dashboard/
 
 ## Run it
 
@@ -23,7 +23,8 @@ npm test
 
 ## Deploy
 
-It is a static site. On Netlify or Vercel, import the repository and leave the
+It is a static site, served by GitHub Pages from the root of `main`. On Netlify or
+Vercel you could instead import the repository and leave the
 build command empty.
 
 ## Where things are
