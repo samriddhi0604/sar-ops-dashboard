@@ -20,6 +20,10 @@ Prompts 1, 2 and 4 are reworded for clarity.
 
 4. > Please ask for my approval before pushing any changes. For now, create a separate local branch and don’t push anything. Once I approve, push the work incrementally in small, focused commits.
 
+5. A bug report from testing the live demo (excerpt):
+
+   > Reproduced on the live demo: Select West, then click Delhi in the Branches table. Delhi has 109 jobs and ₹2.69 crore billed revenue, but the dashboard shows 0 jobs and ₹0. The click keeps West selected and adds a hidden, incompatible Delhi filter. [...] update the zone to match the clicked branch and clear the salesperson. Retest that exact sequence.
+
 ## Where the AI got something wrong
 
 **1. December accepted as a booking month.** While profiling dates, Claude's script
@@ -48,6 +52,10 @@ revenue fell 4.5%. Found in my review.
 
 **6. Pushed without asking.** The AI pushed the company's dataset to a public
 branch without checking with me first.
+
+**7. Hidden filter emptied the dashboard.** Clicking a branch outside the selected
+zone kept both filters and showed 0 jobs. The automated tests missed it; found by
+clicking through the live demo.
 
 ## What helped
 
