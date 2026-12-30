@@ -113,13 +113,13 @@ const ISSUES = [
     `Converted at USD ${FX_TO_INR.USD} and AED ${FX_TO_INR.AED}. These are inferred from the data, not market rates.`,
     'Record the rate used (or the INR value) on each job.'],
   ['revenueX10', 'Revenue about 10x too high', 'Estimated',
-    'Revenue is more than 5x cost and far above other jobs of that mode. Divided by 10.',
+    'Revenue is more than 5x cost. A ratio-based estimate of one extra zero: divided by 10.',
     'Verify against the customer invoice. This is an estimate until then.'],
   ['costX10', 'Cost about 10x too high', 'Estimated',
-    'Revenue is under 0.2x cost and cost is far above other jobs. Divided by 10.',
+    'Revenue is under 0.2x cost. A ratio-based estimate of one extra zero in cost: divided by 10.',
     'Verify against the vendor bill. This is an estimate until then.'],
   ['deliveredNoInvoice', 'Delivered but not invoiced', 'Flagged',
-    'May be a real billing miss, so it stays in totals and appears in Exceptions.',
+    'May be a real billing miss. Counts toward jobs and unbilled value, not billed revenue, and appears in Exceptions.',
     'Raise the invoice, or enter the invoice date if already raised.'],
 ];
 
