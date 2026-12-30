@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseCSV, parseBookingDate, cleanShipments, bridge } from '../js/clean.js';
-import { summarise, filterJobs, exceptions } from '../js/metrics.js';
+import { summarise, filterJobs, exceptions, nextFilters } from '../js/metrics.js';
 
 const raw = parseCSV(readFileSync(new URL('../data/shipments.csv', import.meta.url), 'utf8'));
 const { jobs, issues } = cleanShipments(raw);
@@ -65,4 +65,12 @@ test('ageing ignores payments made after the as-of date', () => {
   const s = summarise(filterJobs(jobs, {}), '2026-11-30');
   assert.equal(s.overdue, 114);
   assert.equal(s.avgPayDays.toFixed(1), '38.6');
+});
+
+test('picking a branch outside the selected zone moves the zone with it', () => {
+  const f = nextFilters({ zone: 'West', salesperson: 'Priya Nair' }, 'branch', 'Delhi', jobs);
+  assert.deepEqual([f.zone, f.branch, f.salesperson], ['North', 'Delhi', '']);
+  const s = summarise(filterJobs(jobs, f), '2026-12-15');
+  assert.equal(s.jobs, 109);
+  assert.equal((s.revenue / 1e7).toFixed(2), '2.69');
 });

@@ -46,3 +46,16 @@ export function exceptions(jobs, asOf) {
     uninvoiced: jobs.filter((j) => j.status === 'Delivered' && !j.invoiceDate).sort((a, b) => b.revenue - a.revenue),
   };
 }
+
+// The filters after the user picks one value. Narrower picks must stay compatible
+// with wider ones, otherwise the selection is silently empty.
+export function nextFilters(filters, key, value, jobs) {
+  const next = { ...filters, [key]: value };
+  if (key === 'zone') next.branch = next.salesperson = '';
+  if (key === 'branch') {
+    next.salesperson = '';
+    // A branch can be clicked while another zone is selected: follow the branch.
+    if (value && next.zone) next.zone = jobs.find((j) => j.branch === value).zone;
+  }
+  return next;
+}

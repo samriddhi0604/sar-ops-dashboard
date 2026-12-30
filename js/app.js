@@ -1,5 +1,5 @@
 import { parseCSV, cleanShipments, bridge, daysBetween } from './clean.js';
-import { filterJobs, summarise, groupBy, exceptions, isPaid, OVERDUE_DAYS } from './metrics.js';
+import { filterJobs, summarise, groupBy, exceptions, isPaid, nextFilters, OVERDUE_DAYS } from './metrics.js';
 import { h, table, inr, pct } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,10 +11,7 @@ let jobs = [];
 const monthName = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 function setFilter(key, value) {
-  state.filters[key] = value;
-  // A narrower pick that no longer fits the wider one is cleared.
-  if (key === 'zone') state.filters.branch = state.filters.salesperson = '';
-  if (key === 'branch') state.filters.salesperson = '';
+  state.filters = nextFilters(state.filters, key, value, jobs);
   render();
 }
 
